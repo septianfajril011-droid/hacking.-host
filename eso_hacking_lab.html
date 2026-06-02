@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>XSO Security Lab | Ethical Hacking Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0f0f;
+            font-family: 'Courier New', 'Fira Code', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Matrix Rain Effect */
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.15;
+            pointer-events: none;
+        }
+
+        /* Glitch Text */
+        .glitch {
+            font-size: 2.5rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            position: relative;
+            text-shadow: 0.05em 0 0 rgba(255,0,0,0.75), -0.05em -0.025em 0 rgba(0,255,0,0.75);
+            animation: glitch 0.3s infinite;
+        }
+
+        @keyframes glitch {
+            0% { text-shadow: 0.05em 0 0 rgba(255,0,0,0.75), -0.05em -0.025em 0 rgba(0,255,0,0.75); }
+            50% { text-shadow: -0.05em -0.025em 0 rgba(255,0,0,0.75), 0.025em 0.05em 0 rgba(0,255,0,0.75); }
+            100% { text-shadow: 0.025em 0.05em 0 rgba(255,0,0,0.75), 0.05em 0 0 rgba(0,255,0,0.75); }
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Glass Panel */
+        .glass-panel {
+            background: rgba(0, 20, 10, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid #00ff41;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.2);
+            padding: 25px;
+            transition: all 0.3s;
+        }
+
+        /* Terminal */
+        .terminal {
+            background: #0a0f0f;
+            border: 1px solid #00ff41;
+            border-radius: 12px;
+            padding: 15px;
+            font-family: monospace;
+            color: #00ff41;
+            height: 300px;
+            overflow-y: auto;
+        }
+
+        .terminal-line {
+            margin: 5px 0;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+        }
+
+        .prompt {
+            color: #ff0044;
+        }
+
+        /* Tool Cards */
+        .tool-card {
+            background: rgba(0, 30, 15, 0.6);
+            border: 1px solid #00ff41;
+            border-radius: 15px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .tool-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.3);
+            background: rgba(0, 50, 25, 0.8);
+        }
+
+        .btn-hack {
+            background: linear-gradient(135deg, #00ff41, #008f23);
+            border: none;
+            color: black;
+            font-weight: bold;
+            padding: 12px 24px;
+            border-radius: 40px;
+            cursor: pointer;
+            font-family: monospace;
+            font-size: 16px;
+            transition: 0.2s;
+        }
+
+        .btn-hack:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 15px #00ff41;
+        }
+
+        input, select, textarea {
+            background: #0a1a0a;
+            border: 1px solid #00ff41;
+            color: #00ff41;
+            padding: 10px;
+            border-radius: 10px;
+            font-family: monospace;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: #ff0044;
+            box-shadow: 0 0 10px #ff0044;
+        }
+
+        .status-online {
+            color: #00ff41;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0a0f0f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #00ff41;
+            border-radius: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .glitch { font-size: 1.5rem; }
+            .glass-panel { padding: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+<canvas id="matrixCanvas"></canvas>
+
+<div class="container">
+    <!-- Header -->
+    <div class="glass-panel mb-5">
+        <div class="flex flex-wrap justify-between items-center">
+            <div>
+                <div class="glitch">🔓 XSO SECURITY LAB</div>
+                <div class="text-sm text-green-500 mt-1">Ethical Hacking Simulator | For Educational Purposes Only</div>
+            </div>
+            <div class="flex gap-3 mt-3 md:mt-0">
+                <div class="flex items-center gap-2">
+                    <div class="w-2 h-2 rounded-full status-online"></div>
+                    <span class="text-xs">SYSTEM ONLINE</span>
+                </div>
+                <div class="text-xs text-green-500">v3.0 | XSO</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-5">
+        <!-- Tool Panel -->
+        <div class="glass-panel lg:col-span-1">
+            <h2 class="text-xl font-bold mb-3 text-green-500 border-b border-green-500 pb-2">⚡ TOOLS</h2>
+            <div class="space-y-3">
+                <div class="tool-card" onclick="runTool('portscan')">
+                    <div class="font-bold text-green-400">🔍 PORT SCANNER</div>
+                    <div class="text-xs opacity-70">Scan port terbuka target</div>
+                </div>
+                <div class="tool-card" onclick="runTool('ping')">
+                    <div class="font-bold text-green-400">📡 PING SWEEP</div>
+                    <div class="text-xs opacity-70">Deteksi host aktif jaringan</div>
+                </div>
+                <div class="tool-card" onclick="runTool('whois')">
+                    <div class="font-bold text-green-400">🌐 WHOIS LOOKUP</div>
+                    <div class="text-xs opacity-70">Informasi domain target</div>
+                </div>
+                <div class="tool-card" onclick="runTool('hash')">
+                    <div class="font-bold text-green-400">🔐 HASH GENERATOR</div>
+                    <div class="text-xs opacity-70">MD5/SHA256 crack simulasi</div>
+                </div>
+                <div class="tool-card" onclick="runTool('ddos')">
+                    <div class="font-bold text-red-400">⚠️ STRESS TEST (SIM)</div>
+                    <div class="text-xs opacity-70">Simulasi load testing</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Terminal & Target -->
+        <div class="glass-panel lg:col-span-2">
+            <h2 class="text-xl font-bold mb-3 text-green-500 border-b border-green-500 pb-2">🖥️ TARGET & TERMINAL</h2>
+            <div class="mb-4">
+                <label class="text-sm">Target IP / Domain:</label>
+                <input type="text" id="targetInput" class="w-full mt-1" placeholder="contoh: 192.168.1.1 atau example.com" value="scanme.nmap.org">
+            </div>
+            <div class="terminal" id="terminalOutput">
+                <div class="terminal-line">[XSO] Security Lab initialized.</div>
+                <div class="terminal-line">Type: Pilih tool di samping atau gunakan command.</div>
+                <div class="terminal-line">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</div>
+                <div class="terminal-line"><span class="prompt">root@xso:~$</span> ready</div>
+            </div>
+            <div class="mt-3 flex gap-2">
+                <input type="text" id="cmdInput" placeholder="command: help, clear, info" class="flex-1">
+                <button class="btn-hack" onclick="executeCommand()">RUN</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Info Panel -->
+    <div class="glass-panel">
+        <div class="text-xs text-center opacity-60">
+            ⚠️ DISCLAIMER: Semua alat ini adalah simulasi untuk pembelajaran keamanan siber. Jangan gunakan untuk aktivitas ilegal.
+            <br>© XSO Security Lab | STVNZ Security Research
+        </div>
+    </div>
+</div>
+
+<script>
+    // Matrix Rain Effect
+    const canvas = document.getElementById('matrixCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const chars = "01アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲンABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    const fontSize = 14;
+    let columns = canvas.width / fontSize;
+    let drops = [];
+    for (let i = 0; i < columns; i++) drops[i] = 1;
+    function drawMatrix() {
+        ctx.fillStyle = 'rgba(10, 15, 15, 0.04)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#0f0';
+        ctx.font = fontSize + 'px monospace';
+        for (let i = 0; i < drops.length; i++) {
+            const text = chars[Math.floor(Math.random() * chars.length)];
+            ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+            if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+            drops[i]++;
+        }
+    }
+    setInterval(drawMatrix, 50);
+    window.addEventListener('resize', () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        columns = canvas.width / fontSize;
+        drops = [];
+        for (let i = 0; i < columns; i++) drops[i] = 1;
+    });
+
+    // Terminal Logic
+    const terminalDiv = document.getElementById('terminalOutput');
+    const targetInput = document.getElementById('targetInput');
+    const cmdInput = document.getElementById('cmdInput');
+
+    function addTerminalLine(text, isError = false) {
+        const line = document.createElement('div');
+        line.className = 'terminal-line';
+        line.style.color = isError ? '#ff4444' : '#00ff41';
+        line.innerHTML = text;
+        terminalDiv.appendChild(line);
+        terminalDiv.scrollTop = terminalDiv.scrollHeight;
+    }
+
+    function clearTerminal() {
+        terminalDiv.innerHTML = '';
+        addTerminalLine('[XSO] Terminal cleared.');
+    }
+
+    function simulateDelay(callback, time = 300) {
+        setTimeout(callback, time);
+    }
+
+    // Tool Functions (Simulasi)
+    function runTool(tool) {
+        const target = targetInput.value.trim() || 'localhost';
+        addTerminalLine(`<span class="prompt">[EXEC]</span> Running ${tool.toUpperCase()} on ${target}...`);
+        
+        switch(tool) {
+            case 'portscan':
+                simulateDelay(() => {
+                    const openPorts = [22, 80, 443, 3306, 8080];
+                    addTerminalLine(`[+] Scan completed. Open ports on ${target}:`);
+                    openPorts.forEach(port => addTerminalLine(`    Port ${port} : OPEN`));
+                    addTerminalLine(`[*] 5 ports scanned, 5 open.`);
+                }, 800);
+                break;
+            case 'ping':
+                simulateDelay(() => {
+                    addTerminalLine(`PING ${target} (${target}) 56(84) bytes of data.`);
+                    addTerminalLine(`64 bytes from ${target}: icmp_seq=1 ttl=54 time=12.3 ms`);
+                    addTerminalLine(`64 bytes from ${target}: icmp_seq=2 ttl=54 time=11.8 ms`);
+                    addTerminalLine(`--- ${target} ping statistics ---`);
+                    addTerminalLine(`2 packets transmitted, 2 received, 0% loss, time 1001ms`);
+                }, 600);
+                break;
+            case 'whois':
+                simulateDelay(() => {
+                    addTerminalLine(`WHOIS lookup for ${target}:`);
+                    addTerminalLine(`   Registrar: XSO Fake Registry`);
+                    addTerminalLine(`   Creation Date: 2020-01-01T00:00:00Z`);
+                    addTerminalLine(`   Name Server: NS1.XSOLAB.COM`);
+                    addTerminalLine(`   Status: clientTransferProhibited`);
+                }, 500);
+                break;
+            case 'hash':
+                simulateDelay(() => {
+                    addTerminalLine(`[HASH CRACK SIM] Generating hash for "password123"`);
+                    addTerminalLine(`MD5: 482c811da5d5b4bc6d497ffa98491e38`);
+                    addTerminalLine(`SHA256: ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f`);
+                    addTerminalLine(`[!] Rainbow table lookup: Hash ditemukan (simulasi)`);
+                }, 700);
+                break;
+            case 'ddos':
+                simulateDelay(() => {
+                    addTerminalLine(`⚠️ STRESS TEST SIMULATION on ${target}`);
+                    addTerminalLine(`Sending packets... [████████░░] 80%`);
+                    addTerminalLine(`[!] Target response: Normal (simulasi testing)`);
+                    addTerminalLine(`[✓] Load test completed. No actual damage.`);
+                }, 1000);
+                break;
+            default:
+                addTerminalLine(`Unknown tool.`, true);
+        }
+    }
+
+    function executeCommand() {
+        const cmd = cmdInput.value.trim().toLowerCase();
+        if (!cmd) return;
+        addTerminalLine(`<span class="prompt">root@xso:~$</span> ${cmdInput.value}`);
+        cmdInput.value = '';
+        
+        switch(cmd) {
+            case 'help':
+                addTerminalLine(`Available commands: help, clear, info, scan, ping, whois, hash, stress`);
+                addTerminalLine(`Or klik tool cards untuk demo interaktif.`);
+                break;
+            case 'clear':
+                clearTerminal();
+                break;
+            case 'info':
+                addTerminalLine(`XSO Security Lab v3.0`);
+                addTerminalLine(`Author: STVNZ Security Research`);
+                addTerminalLine(`Mode: Ethical Hacking Simulator`);
+                addTerminalLine(`Status: Active 🔥`);
+                break;
+            case 'scan':
+                runTool('portscan');
+                break;
+            case 'ping':
+                runTool('ping');
+                break;
+            case 'whois':
+                runTool('whois');
+                break;
+            case 'hash':
+                runTool('hash');
+                break;
+            case 'stress':
+                runTool('ddos');
+                break;
+            default:
+                addTerminalLine(`Command not found: ${cmd}. Ketik 'help' untuk daftar.`, true);
+        }
+    }
+
+    // Keyboard enter
+    cmdInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') executeCommand();
+    });
+
+    // Initial welcome
+    addTerminalLine('[SYSTEM] XSO Security Lab aktif. Pilih tool atau ketik "help".');
+</script>
+<!-- Tailwind CDN untuk styling grid + flex (optional) -->
+<script src="https://cdn.tailwindcss.com"></script>
+</body>
+</html>
